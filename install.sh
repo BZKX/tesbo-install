@@ -4,7 +4,7 @@
 # 整个脚本包在 main 里，下载中断时不会执行半截。
 set -euo pipefail
 
-CARHOME_VERSION="${CARHOME_VERSION:-0.9.0}"
+CARHOME_VERSION="${CARHOME_VERSION:-0.9.1}"
 INSTALL_URL="${INSTALL_URL:-https://raw.githubusercontent.com/BZKX/tesbo-install/main/install.sh}"
 # 国内镜像仓库可选，配了就测速选快的；也可用 CARHOME_REGISTRY 指定
 REGISTRY_CN=""
@@ -182,6 +182,16 @@ pick_registry() {
   if awk "BEGIN {exit !($cn <= $global)}"; then echo "$REGISTRY_CN"; else echo "$REGISTRY_GLOBAL"; fi
 }
 
+# 断线自动重试，已下完的层不会重下
+pull_images() {
+  local i
+  for i in 1 2 3 4 5; do
+    compose pull "$@" && return
+    [ "$i" -eq 5 ] || { warn "下载中断，10 秒后重试（$i/5）"; sleep 10; }
+  done
+  die "镜像下载失败，请检查服务器能否访问 $(env_get REGISTRY)。重新执行安装命令可继续，已下完的部分不用重下"
+}
+
 # 升级失败时采集端也停着，给出退回旧版本的命令
 start_failed() {
   local hint=""
@@ -193,7 +203,8 @@ start_failed() {
 
 start_services() {
   step 5 "拉取镜像并启动服务"
-  compose pull -q
+  echo "  首次安装约需下载 550 MB，用时取决于服务器网速"
+  pull_images
   compose up -d --remove-orphans || start_failed
   ok "web · api · consumer · telemetry · mqtt · db"
   local domain i code
@@ -362,7 +373,8 @@ main() {
   check_env
   ask_basics
   gen_config
-  compose pull -q api
+  echo "  正在下载服务端镜像…"
+  pull_images api
   set_password
   start_services
   setup_tesla
