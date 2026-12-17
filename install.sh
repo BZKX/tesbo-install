@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 车况自托管安装脚本，用法：curl -fsSL https://raw.githubusercontent.com/BZKX/tesbo-install/main/install.sh | sudo bash
+# Tesbo 自托管安装脚本，用法：curl -fsSL https://raw.githubusercontent.com/BZKX/tesbo-install/main/install.sh | sudo bash
 # 重复执行即升级：保留已有配置和数据，只拉取新版本镜像。
 # 整个脚本包在 main 里，下载中断时不会执行半截。
 set -euo pipefail
@@ -338,7 +338,7 @@ COMPOSE
 write_cli() {
   cat >/usr/local/bin/carhome <<CLI
 #!/usr/bin/env bash
-# 车况服务管理命令，由 install.sh 生成
+# Tesbo 服务管理命令，由 install.sh 生成
 set -euo pipefail
 [ "\$(id -u)" -eq 0 ] || exec sudo "\$0" "\$@"
 cd "$DIR"
@@ -358,7 +358,7 @@ CLI
 }
 
 main() {
-  printf '\n%s车况 · 自托管安装程序 v%s%s\n' "$c_hl" "$CARHOME_VERSION" "$c_end"
+  printf '\n%sTesbo · 自托管安装程序 v%s%s\n' "$c_hl" "$CARHOME_VERSION" "$c_end"
   check_env
   ask_basics
   gen_config
